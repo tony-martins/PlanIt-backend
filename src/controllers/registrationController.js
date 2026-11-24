@@ -167,17 +167,17 @@ export const approveRegistration = async (req, res, next) => {
     const registration =
       await Registration.findById(registrationId).populate("programme");
 
-    if (registration.programme.slug !== slug) {
-      return res.status(404).json({
-        success: false,
-        message: "Registration does not belong to this programme",
-      });
-    }
-
     if (!registration) {
       return res.status(404).json({
         success: false,
         message: "Registration not found",
+      });
+    }
+
+    if (registration.programme.slug !== slug) {
+      return res.status(404).json({
+        success: false,
+        message: "Registration does not belong to this programme",
       });
     }
 
