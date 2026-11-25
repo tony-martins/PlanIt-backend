@@ -22,6 +22,10 @@ const options = {
         url: "http://localhost:5000",
         description: "Local development server",
       },
+      {
+        url: "https://planit-backend-076w.onrender.com/",
+        description: "production server",
+      },
     ],
     components: {
       securitySchemes: {
