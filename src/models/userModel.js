@@ -27,8 +27,14 @@ const userSchema = new mongoose.Schema(
       trim: true,
     },
     avatar: {
-      type: String,
-      default: null,
+      url: {
+        type: String,
+        default: "",
+      },
+      public_id: {
+        type: String,
+        default: "",
+      },
     },
     role: {
       enum: ["user", "admin"],

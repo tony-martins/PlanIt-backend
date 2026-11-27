@@ -7,6 +7,7 @@ import {
 } from "../controllers/authControllers.js";
 import authMiddleWare from "../middlewares/authMiddleware.js";
 import limiter from "../middlewares/limiter.js";
+import upload from "../middlewares/upload.js";
 
 const router = express.Router();
 
@@ -16,28 +17,47 @@ const router = express.Router();
  *   post:
  *     summary: Register a new PlanIt account
  *     tags: [Authentication]
- *     description: Creates a new individual or organization account.
+ *     description: Creates a new individual account with an optional profile image.
  *     requestBody:
  *       required: true
  *       content:
- *         application/json:
+ *         multipart/form-data:
  *           schema:
- *             $ref: '#/components/schemas/RegisterRequest'
- *           example:
- *             name: Martins
- *             email: martins@gmail.com
- *             password: Martins123
- *             phoneNo: "08012345678"
- *             accountType: individual
+ *             type: object
+ *             required:
+ *               - name
+ *               - email
+ *               - password
+ *             properties:
+ *               name:
+ *                 type: string
+ *                 example: Martins
+ *               email:
+ *                 type: string
+ *                 example: martins@gmail.com
+ *               password:
+ *                 type: string
+ *                 minLength: 8
+ *                 example: Martins123
+ *               phoneNo:
+ *                 type: string
+ *                 nullable: true
+ *                 example: "08012345678"
+ *               avatar:
+ *                 type: string
+ *                 format: binary
+ *                 description: Optional profile image (maximum 5MB).
  *     responses:
  *       201:
  *         description: Account registered successfully
  *       400:
- *         description: Invalid input or email already exists
+ *         description: Invalid input
+ *       409:
+ *         description: Email already registered
  *       500:
  *         description: Server error
  */
-router.post("/register", register);
+router.post("/register", upload.single("avatar"), register);
 
 /**
  * @swagger

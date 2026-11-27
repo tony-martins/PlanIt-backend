@@ -1,12 +1,15 @@
 import bcrypt from "bcrypt";
 import User from "../models/userModel.js";
 import { generateToken } from "../utils/generateToken.js";
+import uploadAvatarToCloudinary from "../utils/uploadAvatarToCloudinary.js";
+import cloudinary from "../configs/cloudinary.js";
 
 // Register
-
 export async function register(req, res, next) {
+  let uploadedAvatar = null;
+
   try {
-    const { name, email, password, phoneNo, avatar } = req.body;
+    const { name, email, password, phoneNo } = req.body;
 
     // 1. Validate required fields
     if (!name || !email || !password) {
@@ -25,8 +28,10 @@ export async function register(req, res, next) {
     }
 
     // 3. Check if email already exists
+    const normalizedEmail = email.toLowerCase().trim();
+
     const existingUser = await User.findOne({
-      email: email.toLowerCase().trim(),
+      email: normalizedEmail,
     });
 
     if (existingUser) {
@@ -36,19 +41,24 @@ export async function register(req, res, next) {
       });
     }
 
-    // 4. Create user
+    // 4. Upload avatar if provided
+    if (req.file) {
+      uploadedAvatar = await uploadAvatarToCloudinary(req.file.buffer);
+    }
+
+    // 5. Create user
     const user = await User.create({
-      name,
-      email,
+      name: name.trim(),
+      email: normalizedEmail,
       password,
-      phoneNo,
-      avatar,
+      phoneNo: phoneNo?.trim() || null,
+      avatar: uploadedAvatar || undefined,
     });
 
-    // 5. Generate JWT
+    // 6. Generate JWT
     const token = generateToken(user._id, user.tokenVersion);
 
-    // 6. Return response
+    // 7. Return response
     return res.status(201).json({
       success: true,
       message: "Registration successful",
@@ -56,6 +66,15 @@ export async function register(req, res, next) {
       user,
     });
   } catch (error) {
+    // Clean up uploaded avatar if user creation fails
+    if (uploadedAvatar?.public_id) {
+      try {
+        await cloudinary.uploader.destroy(uploadedAvatar.public_id);
+      } catch (cleanupError) {
+        console.error("Avatar cleanup failed:", cleanupError);
+      }
+    }
+
     if (error.code === 11000) {
       return res.status(409).json({
         success: false,
